@@ -81,7 +81,7 @@ function Save-OriginalMac {
     }
 }
 
-function Load-OriginalMac {
+function Get-StoredOriginalMac {
     param([string]$Name)
     if (-not (Test-Path $stateFile)) { return $null }
     try {
@@ -152,7 +152,7 @@ try {
     if ($Show) { exit 0 }
 
     if ($Restore) {
-        $target = Load-OriginalMac -Name $adapter.Name
+        $target = Get-StoredOriginalMac -Name $adapter.Name
         if (-not $target) {
             Write-Host "[!] nenhum MAC original salvo para $($adapter.Name)." -ForegroundColor Red
             exit 1
