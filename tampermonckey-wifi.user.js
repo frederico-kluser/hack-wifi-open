@@ -1,12 +1,13 @@
 // ==UserScript==
-// @name         New Userscript
-// @namespace    http://tampermonkey.net/
+// @name         macswap — portal uallsolutions auto-fill
+// @namespace    https://github.com/fredericokluser/hack-wifi-open
 // @version      2026-05-11
-// @description  try to take over the world!
-// @author       You
-// @match        https://captive.uallsolutions.com/?culture=pt-br
+// @description  Preenche automaticamente o portal cativo uallsolutions com dados fictícios. Ctrl+Q repreenche.
+// @author       fredericokluser
+// @match        *://captive.uallsolutions.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=uallsolutions.com
 // @grant        none
+// @run-at       document-idle
 // ==/UserScript==
 
 (function() {
