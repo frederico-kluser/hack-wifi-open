@@ -37,13 +37,22 @@ chmod +x macswap-macos.sh
 - Usa `ifconfig` + `networksetup` + `airport` (tudo nativo, zero deps).
 - Re-associa ao SSID atual automaticamente após a troca.
 
-### Windows — `macswap-windows.cmd`
+### Windows — `macswap-windows.bat` + `macswap-windows.ps1`
 
-**Duplo clique no arquivo.** Só isso.
+**Baixe os DOIS arquivos para a mesma pasta** e dê duplo clique em
+`macswap-windows.bat`. Só isso.
 
+- Faz `Unblock-File` em si mesmo e no `.ps1` (remove Mark of the Web
+  que o navegador coloca em arquivos baixados).
 - Pede UAC sozinho.
-- Embute o PowerShell internamente e o executa com `-ExecutionPolicy Bypass`.
-- Edita `NetworkAddress` no registro do driver e reinicia o adaptador.
+- Roda o `macswap-windows.ps1` com `-ExecutionPolicy Bypass`.
+- O `.ps1` tenta `Set-NetAdapterAdvancedProperty` (API suportada da
+  Microsoft) e cai para edição direta do registro se o driver não
+  expuser `NetworkAddress`.
+- Reinicia o adaptador com `Disable-/Enable-NetAdapter`.
+
+> Se preferir rodar pelo PowerShell direto:
+> `powershell -ExecutionPolicy Bypass -File .\macswap-windows.ps1`
 
 ## Opções (todos os SOs)
 
@@ -55,8 +64,9 @@ chmod +x macswap-macos.sh
 -m <AA:BB:CC:DD:EE:FF>      MAC específico (ex.: clonar dispositivo já liberado)
 ```
 
-> No Windows o `.cmd` plug-and-play roda sem flags. Para flags, abra um
-> CMD/PowerShell como Administrador e chame: `macswap-windows.cmd -m AABBCCDDEEFF`.
+> No Windows o `.bat` roda sem flags. Para passar flags pelo PowerShell:
+> `powershell -ExecutionPolicy Bypass -File .\macswap-windows.ps1 -Mac AABBCCDDEEFF`
+> (nomes das flags com inicial maiúscula: `-Iface`, `-Mac`, `-Show`, `-Restore`).
 
 ## Fluxo no hotel/aeroporto
 
@@ -85,3 +95,38 @@ chmod +x macswap-macos.sh
 
 Nesses casos, a saída clássica é VPN, túnel DNS (iodine) ou IPv6 (se o
 roteador deixar passar).
+
+## Troubleshooting (Windows)
+
+**"O executável especificado não é um aplicativo válido para esta plataforma de SO."**
+Esse erro acontece quando o arquivo foi criado com line endings Unix (LF)
+e o `cmd.exe` se confunde, OU quando o navegador colocou MOTW e o
+PowerShell se recusa a executar. A versão atual do `.bat` já é CRLF +
+ASCII puro e faz `Unblock-File` automático. Se ainda assim falhar:
+
+```powershell
+# Desbloqueia manualmente
+Unblock-File .\macswap-windows.bat
+Unblock-File .\macswap-windows.ps1
+# Roda
+.\macswap-windows.bat
+```
+
+**"Não é possível carregar o arquivo `.ps1` porque a execução de scripts está desabilitada"**
+Rode pelo `.bat` (ele usa `-ExecutionPolicy Bypass` automaticamente), ou:
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\macswap-windows.ps1
+```
+
+**"Nenhum adaptador Wi-Fi encontrado"**
+Liste os adaptadores e passe o nome explícito:
+```powershell
+Get-NetAdapter | Format-Table Name,InterfaceDescription,Status,MacAddress
+.\macswap-windows.bat -Iface "Wi-Fi"
+```
+
+**Driver rejeitou o MAC silenciosamente**
+Cada execução gera um valor aleatório novo — basta rodar de novo.
+Alguns drivers só aceitam quando o 1º octeto termina em `2`, `6`, `A`
+ou `E` (já garantido pelo script).
