@@ -1,0 +1,6 @@
+.macswap/
+.macswap_original
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
