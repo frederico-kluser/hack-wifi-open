@@ -25,10 +25,16 @@ rem ---------- self-unblock (remove Mark of the Web) ----------
 powershell -NoProfile -Command "Unblock-File -Path '%~f0' -ErrorAction SilentlyContinue; Unblock-File -Path '%PS1%' -ErrorAction SilentlyContinue" >nul 2>&1
 
 rem ---------- self-elevate (UAC) ----------
+rem  Obs.: Start-Process rejeita -ArgumentList vazio, entao so passamos
+rem  args quando realmente existem (caso tipico do duplo-clique: sem args).
 net session >nul 2>&1
 if errorlevel 1 (
     echo [i] solicitando privilegios de Administrador...
-    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%*' -Verb RunAs"
+    if "%~1"=="" (
+        powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    ) else (
+        powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%*' -Verb RunAs"
+    )
     exit /b
 )
 
