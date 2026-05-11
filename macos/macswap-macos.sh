@@ -96,11 +96,20 @@ fi
 
 echo "[+] aplicando: $TARGET_MAC"
 
+# disassociate antes (best-effort; 'airport' removido no macOS 14.4+)
 AIRPORT="/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport"
 [[ -x "$AIRPORT" ]] && "$AIRPORT" "$IFACE" -z 2>/dev/null || true
 
-# captura SSID antes de derrubar
-SSID=$(networksetup -getairportnetwork "$IFACE" 2>/dev/null | sed -E 's/^Current Wi-Fi Network: //') || SSID=""
+# captura SSID antes de derrubar (best-effort)
+# - networksetup -getairportnetwork: removido no macOS 15 Sequoia
+# - fallback: ipconfig getsummary (requer root; já temos via sudo)
+SSID=""
+SSID=$(networksetup -getairportnetwork "$IFACE" 2>/dev/null \
+        | sed -E 's/^Current Wi-Fi Network: //') || true
+if [[ -z "$SSID" || "$SSID" == "You are not associated"* ]]; then
+    SSID=$(ipconfig getsummary "$IFACE" 2>/dev/null \
+            | awk -F ' : ' '/ SSID / { print $2; exit }') || SSID=""
+fi
 
 ifconfig "$IFACE" ether "$TARGET_MAC"
 
@@ -109,7 +118,9 @@ sleep 1
 networksetup -setairportpower "$IFACE" on  >/dev/null 2>&1 || true
 sleep 3
 
-if [[ -n "$SSID" && "$SSID" != "You are not associated with an AirPort network." ]]; then
+# tenta re-associar; em macOS 15+ o setairportnetwork some, então
+# confiamos no auto-rejoin do CoreWLAN para a última rede salva.
+if [[ -n "$SSID" && "$SSID" != "You are not associated"* ]]; then
     networksetup -setairportnetwork "$IFACE" "$SSID" >/dev/null 2>&1 || true
 fi
 
@@ -117,7 +128,9 @@ sleep 1
 NEW=$(get_mac "$IFACE")
 echo "[=] MAC agora: $NEW"
 if [[ "$(upper "$NEW")" != "$(upper "$TARGET_MAC")" ]]; then
-    echo "[!] driver/SO pode ter rejeitado — tente novamente." >&2
+    echo "[!] driver/SO rejeitou — em Macs com Apple Silicon (M1+) o" >&2
+    echo "    Wi-Fi pode bloquear troca de MAC no firmware. Tente outro" >&2
+    echo "    valor; se persistir, não há solução em user-space." >&2
     exit 1
 fi
 echo "[OK] reconecte ao Wi-Fi e refaça o portal."
